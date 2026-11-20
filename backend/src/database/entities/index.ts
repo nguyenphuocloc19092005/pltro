@@ -1,0 +1,54 @@
+import { Appointment } from './appointment.entity';
+import { BoardingHouse } from './boarding-house.entity';
+import { ChatMessage } from './chat-message.entity';
+import { ChatSession } from './chat-session.entity';
+import { Contract } from './contract.entity';
+import { Incident } from './incident.entity';
+import { InvoiceItem } from './invoice-item.entity';
+import { Invoice } from './invoice.entity';
+import { Notification } from './notification.entity';
+import { Payment } from './payment.entity';
+import { RefreshToken } from './refresh-token.entity';
+import { Reservation } from './reservation.entity';
+import { Room } from './room.entity';
+import { ServiceFee } from './service-fee.entity';
+import { User } from './user.entity';
+import { UtilityReading } from './utility-reading.entity';
+
+export {
+  Appointment,
+  BoardingHouse,
+  ChatMessage,
+  ChatSession,
+  Contract,
+  Incident,
+  Invoice,
+  InvoiceItem,
+  Notification,
+  Payment,
+  RefreshToken,
+  Reservation,
+  Room,
+  ServiceFee,
+  User,
+  UtilityReading,
+};
+
+export const ENTITIES = [
+  User,
+  BoardingHouse,
+  ServiceFee,
+  Room,
+  Reservation,
+  Contract,
+  UtilityReading,
+  Invoice,
+  InvoiceItem,
+  Payment,
+  Incident,
+  Appointment,
+  Notification,
+  RefreshToken,
+  ChatSession,
+  ChatMessage,
+] as const;

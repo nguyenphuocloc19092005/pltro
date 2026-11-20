@@ -1,0 +1,94 @@
+# Render Blueprint: New -> Blueprint -> pick this repo. Values marked sync: false are asked for in the dashboard.
+services:
+  - type: web
+    name: pltro-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    # NODE_ENV=production makes npm skip devDependencies (Nest CLI, TypeScript), so include them for the build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/main
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: FRONTEND_URL
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: defaultdb
+      - key: DB_CA_CERT
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL_SECONDS
+        value: "900"
+      - key: JWT_REFRESH_TTL_SECONDS
+        value: "604800"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      - key: STORAGE_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: PDF_FONT_REGULAR
+        value: assets/fonts/arial.ttf
+      - key: PDF_FONT_BOLD
+        value: assets/fonts/arialbd.ttf
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: AI_SERVICE_API_KEY
+        sync: false
+      - key: AI_TIMEOUT_MS
+        value: "10000"
+      - key: GEOCODE_DEFAULT_CITY
+        value: Hồ Chí Minh
+      - key: SEARCH_RADIUS_KM
+        value: "3"
+      - key: NOMINATIM_USER_AGENT
+        value: PLtro/1.0 (student thesis project)
+      - key: AUTO_APPROVE_LISTINGS
+        value: "false"
+
+  - type: web
+    name: pltro-ai
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: ai-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: INTERNAL_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gemini-2.5-flash

@@ -1,0 +1,220 @@
+import { compare, hash, hashSync } from 'bcryptjs';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { BCRYPT_COST } from '../../common/constants/auth.constants';
+import { User } from '../../database/entities';
+import { UserRole } from '../../database/enums';
+import type { AuthUser, SessionMeta } from '../../common/interfaces/auth.interface';
+import { ChangePasswordDto, LoginDto, normalizeVietnamesePhone, RegisterDto } from './dto/auth.dto';
+import { TokenService } from './token.service';
+
+export interface PublicUser {
+  id: number;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  role: UserRole;
+}
+
+export interface AuthResult {
+  accessToken: string;
+  refreshToken: string;
+  user: PublicUser;
+}
+
+export interface GoogleProfileInput {
+  googleId: string;
+  email: string;
+  fullName: string;
+  avatarUrl: string | null;
+}
+
+@Injectable()
+export class AuthService {
+  /** Compared against when the email does not exist, so response time does not reveal registered emails. */
+  private readonly dummyPasswordHash = hashSync('timing-attack-dummy-password', BCRYPT_COST);
+
+  constructor(
+    @InjectRepository(User) private readonly users: Repository<User>,
+    private readonly tokenService: TokenService,
+  ) {}
+
+  async register(dto: RegisterDto, meta: SessionMeta): Promise<AuthResult> {
+    const phone = dto.phone !== undefined ? normalizeVietnamesePhone(dto.phone) : null;
+
+    const emailTaken = await this.users.exists({ where: { email: dto.email }, withDeleted: true });
+    if (emailTaken) {
+      throw new ConflictException('Email đã được sử dụng');
+    }
+    if (phone !== null) {
+      const phoneTaken = await this.users.exists({ where: { phone }, withDeleted: true });
+      if (phoneTaken) {
+        throw new ConflictException('Số điện thoại đã được sử dụng');
+      }
+    }
+
+    const user = await this.users.save(
+      this.users.create({
+        email: dto.email,
+        passwordHash: await hash(dto.password, BCRYPT_COST),
+        fullName: dto.fullName,
+        phone,
+        role: dto.role,
+        isActive: true,
+        lastLoginAt: new Date(),
+      }),
+    );
+    return this.buildAuthResult(user, meta);
+  }
+
+  async login(dto: LoginDto, meta: SessionMeta): Promise<AuthResult> {
+    const user = await this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email: dto.email })
+      .getOne();
+
+    const passwordHash = user?.passwordHash ?? null;
+    const passwordMatches = await compare(dto.password, passwordHash ?? this.dummyPasswordHash);
+    if (user === null || passwordHash === null || !passwordMatches) {
+      throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+    }
+    this.assertActive(user);
+
+    await this.users.update(user.id, { lastLoginAt: new Date() });
+    return this.buildAuthResult(user, meta);
+  }
+
+  async refresh(refreshToken: string, meta: SessionMeta): Promise<AuthResult> {
+    const rotated = await this.tokenService.rotateRefreshToken(refreshToken, meta);
+    const user = await this.users.findOne({ where: { id: rotated.userId } });
+    if (user === null) {
+      throw new UnauthorizedException('Tài khoản không tồn tại');
+    }
+    this.assertActive(user);
+
+    const accessToken = await this.tokenService.signAccessToken(user);
+    return { accessToken, refreshToken: rotated.refreshToken, user: this.toPublicUser(user) };
+  }
+
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (refreshToken !== undefined) {
+      await this.tokenService.revokeRefreshToken(refreshToken);
+    }
+  }
+
+  async logoutAllSessions(userId: number): Promise<void> {
+    await this.tokenService.revokeAllForUser(userId);
+  }
+
+  async getProfile(userId: number): Promise<PublicUser> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (user === null) {
+      throw new NotFoundException('Tài khoản không tồn tại');
+    }
+    return this.toPublicUser(user);
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto): Promise<void> {
+    const user = await this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id: userId })
+      .getOne();
+    if (user === null) {
+      throw new NotFoundException('Tài khoản không tồn tại');
+    }
+    if (user.passwordHash === null) {
+      throw new BadRequestException('Tài khoản đăng nhập bằng Google chưa có mật khẩu');
+    }
+    if (!(await compare(dto.currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Mật khẩu hiện tại không đúng');
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('Mật khẩu mới phải khác mật khẩu cũ');
+    }
+
+    await this.users.update(user.id, { passwordHash: await hash(dto.newPassword, BCRYPT_COST) });
+    // Force every device to log in again with the new password.
+    await this.tokenService.revokeAllForUser(user.id);
+  }
+
+  /**
+   * Called by GoogleStrategy. Finds the user by googleId, links an existing account
+   * with the same (Google-verified) email, or creates a new TENANT account.
+   */
+  async validateGoogleUser(profile: GoogleProfileInput): Promise<AuthUser> {
+    const email = profile.email.trim().toLowerCase();
+
+    let user = await this.users.findOne({ where: { googleId: profile.googleId } });
+    if (user === null) {
+      const existing = await this.users.findOne({ where: { email } });
+      if (existing !== null) {
+        if (existing.googleId !== null && existing.googleId !== profile.googleId) {
+          throw new ConflictException('Email đã liên kết với một tài khoản Google khác');
+        }
+        existing.googleId = profile.googleId;
+        existing.emailVerifiedAt = existing.emailVerifiedAt ?? new Date();
+        existing.avatarUrl = existing.avatarUrl ?? profile.avatarUrl;
+        user = await this.users.save(existing);
+      } else {
+        user = await this.users.save(
+          this.users.create({
+            email,
+            googleId: profile.googleId,
+            passwordHash: null,
+            fullName: profile.fullName,
+            avatarUrl: profile.avatarUrl,
+            role: UserRole.TENANT,
+            isActive: true,
+            emailVerifiedAt: new Date(),
+          }),
+        );
+      }
+    }
+
+    this.assertActive(user);
+    await this.users.update(user.id, { lastLoginAt: new Date() });
+    return { id: user.id, email: user.email, role: user.role, fullName: user.fullName };
+  }
+
+  /** Issues tokens for an already authenticated user (Google callback). */
+  async issueForAuthUser(authUser: AuthUser, meta: SessionMeta): Promise<AuthResult> {
+    const user = await this.users.findOne({ where: { id: authUser.id } });
+    if (user === null) {
+      throw new UnauthorizedException('Tài khoản không tồn tại');
+    }
+    return this.buildAuthResult(user, meta);
+  }
+
+  private async buildAuthResult(user: User, meta: SessionMeta): Promise<AuthResult> {
+    const tokens = await this.tokenService.issueTokens(user, meta);
+    return { ...tokens, user: this.toPublicUser(user) };
+  }
+
+  private assertActive(user: User): void {
+    if (!user.isActive) {
+      throw new ForbiddenException('Tài khoản đã bị khóa');
+    }
+  }
+
+  private toPublicUser(user: User): PublicUser {
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      phone: user.phone,
+      avatarUrl: user.avatarUrl,
+      role: user.role,
+    };
+  }
+}

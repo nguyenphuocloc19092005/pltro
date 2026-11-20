@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #1c2430;
+  --color-ink-soft: #5b6574;
+  --color-ink-faint: #8a93a1;
+  --color-line: #e3e6eb;
+  --color-surface: #f6f7f9;
+  --color-brand: #0e6e5c;
+  --color-brand-hover: #0b5a4b;
+  --color-brand-soft: #e4f2ee;
+  --color-amber: #e8a317;
+  --color-sky: #2b8fd6;
+  --color-danger: #c93c3c;
+  --color-danger-soft: #fbeaea;
+
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 14px;
+  --shadow-float: 0 12px 32px -8px rgb(28 36 48 / 0.22), 0 2px 6px rgb(28 36 48 / 0.08);
+}
+
+html {
+  color: var(--color-ink);
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Leaflet price pins (the one bold element of the search page) ---------- */
+.price-pin-icon {
+  background: transparent;
+  border: 0;
+}
+
+.price-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--color-ink);
+  font: 600 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 1px rgb(28 36 48 / 0.14), 0 2px 6px rgb(28 36 48 / 0.18);
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.price-pin__count {
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--color-ink-faint);
+}
+
+.price-pin--active {
+  background: var(--color-ink);
+  color: #ffffff;
+  transform: translate(-50%, -100%) scale(1.08);
+  z-index: 1000;
+}
+
+.price-pin--active .price-pin__count {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.price-pin--selected {
+  background: var(--color-brand);
+  color: #ffffff;
+  transform: translate(-50%, -100%) scale(1.12);
+}
+
+.price-pin--selected .price-pin__count {
+  color: rgb(255 255 255 / 0.75);
+}
+
+.reference-pin {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-amber);
+  box-shadow: 0 0 0 4px rgb(232 163 23 / 0.25);
+  transform: translate(-50%, -50%);
+}
+
+.location-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-brand);
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgb(28 36 48 / 0.35);
+  transform: translate(-50%, -100%) rotate(-45deg);
+  cursor: grab;
+}
+
+/* Desaturated OSM tiles: keeps the map readable but quiet behind the price pins. */
+.muted-tiles {
+  filter: saturate(0.55) brightness(1.04) contrast(0.96);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

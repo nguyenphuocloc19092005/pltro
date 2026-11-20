@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AppController } from './app.controller';
+import { validateEnv } from './config/env.validation';
+import { buildDataSourceOptions } from './database/data-source';
+import { AdminModule } from './modules/admin/admin.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { ChatbotModule } from './modules/chatbot/chatbot.module';
+import { ContractsModule } from './modules/contracts/contracts.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { IncidentsModule } from './modules/incidents/incidents.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { PropertiesModule } from './modules/properties/properties.module';
+import { StorageModule } from './modules/storage/storage.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    TypeOrmModule.forRootAsync({ useFactory: () => buildDataSourceOptions() }),
+    EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
+    AuthModule,
+    NotificationsModule,
+    StorageModule,
+    BillingModule,
+    ChatbotModule,
+    PropertiesModule,
+    ContractsModule,
+    AppointmentsModule,
+    IncidentsModule,
+    DashboardModule,
+    AdminModule,
+  ],
+  controllers: [AppController],
+})
+export class AppModule {}
