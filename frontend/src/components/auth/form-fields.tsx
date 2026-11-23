@@ -72,6 +72,12 @@ export function FormError({ message }: { message: string | null }) {
   );
 }
 
+/**
+ * Google sign-in is hidden until real OAuth credentials exist.
+ * Set NEXT_PUBLIC_GOOGLE_LOGIN=true in .env.local (and on Vercel) to show it again.
+ */
+export const GOOGLE_LOGIN_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === 'true';
+
 export function GoogleButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button

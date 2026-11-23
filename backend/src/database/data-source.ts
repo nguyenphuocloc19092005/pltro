@@ -51,7 +51,8 @@ export function buildDataSourceOptions(): DataSourceOptions {
     migrations: [__dirname + '/migrations/*.{ts,js}'],
     migrationsTableName: 'typeorm_migrations',
     synchronize: false,
-    logging: process.env.NODE_ENV === 'production' ? ['error', 'warn'] : ['error', 'warn', 'query'],
+    // Set DB_LOG_QUERIES=true in .env to print every SQL query while debugging.
+    logging: process.env.DB_LOG_QUERIES === 'true' ? ['error', 'warn', 'query'] : ['error', 'warn'],
     ssl: caCert !== undefined ? { ca: caCert, rejectUnauthorized: true } : undefined,
     extra: {
       connectionLimit: Number(process.env.DB_POOL_SIZE ?? '10'),

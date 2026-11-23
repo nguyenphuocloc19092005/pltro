@@ -45,6 +45,12 @@ export class MailService {
               pass: config.get<string>('SMTP_PASS') ?? '',
             },
           });
+    // Printed once at startup so it is obvious which mode is active.
+    this.logger.log(
+      this.transporter === null
+        ? 'Email mode: DEV (SMTP_HOST empty, emails are printed here as [DEV MAIL])'
+        : `Email mode: SMTP ${host}:${port} as ${config.get<string>('SMTP_USER') ?? ''}`,
+    );
   }
 
   get isConfigured(): boolean {
@@ -66,6 +72,7 @@ export class MailService {
         html: message.html,
         attachments: message.attachments,
       });
+      this.logger.log(`Email sent to ${message.to}: ${message.subject}`);
       return true;
     } catch (error) {
       this.logger.error(`Sending mail to ${message.to} failed`, error instanceof Error ? error.stack : String(error));

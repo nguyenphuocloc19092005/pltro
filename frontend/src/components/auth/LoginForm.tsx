@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { destinationAfterLogin } from '@/lib/auth/redirects';
-import { FormError, GoogleButton, OrDivider, PasswordField, TextField } from './form-fields';
+import { FormError, GOOGLE_LOGIN_ENABLED, GoogleButton, OrDivider, PasswordField, TextField } from './form-fields';
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google: 'Đăng nhập Google không thành công. Thử lại hoặc dùng email.',
@@ -45,8 +45,12 @@ export function LoginForm() {
 
   return (
     <>
-      <GoogleButton onClick={loginWithGoogle} label="Tiếp tục với Google" />
-      <OrDivider />
+      {GOOGLE_LOGIN_ENABLED && (
+        <>
+          <GoogleButton onClick={loginWithGoogle} label="Tiếp tục với Google" />
+          <OrDivider />
+        </>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {searchParams.get('changed') === '1' && error === null && (

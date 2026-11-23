@@ -73,6 +73,16 @@ services:
         value: PLtro/1.0 (student thesis project)
       - key: AUTO_APPROVE_LISTINGS
         value: "false"
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
 
   - type: web
     name: pltro-ai

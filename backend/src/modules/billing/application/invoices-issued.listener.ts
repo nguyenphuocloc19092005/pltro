@@ -77,6 +77,8 @@ export class InvoicesIssuedListener {
       body: `Tổng tiền ${formatVnd(invoice.totalAmount)}. Hạn thanh toán ${formatDateVi(invoice.dueDate)}.`,
       refType: NotificationRefType.INVOICE,
       refId: invoice.id,
+      attachments: [{ filename: `${invoice.code}.pdf`, content: pdf, contentType: 'application/pdf' }],
+      emailNote: 'File PDF hóa đơn có mã QR chuyển khoản được đính kèm trong email này.',
     });
   }
 }

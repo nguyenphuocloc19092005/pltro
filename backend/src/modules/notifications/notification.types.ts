@@ -41,6 +41,12 @@ export interface CreateNotificationInput {
   body: string;
   refType?: NotificationRefType;
   refId?: number;
+  /** Also send an email (default true; EMAIL_NOTIFICATIONS=false turns email off globally). */
+  email?: boolean;
+  /** Files attached to the email, e.g. the invoice PDF. */
+  attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
+  /** Extra sentence shown only in the email. */
+  emailNote?: string;
 }
 
 export const userRoom = (userId: number): string => `user:${userId}`;

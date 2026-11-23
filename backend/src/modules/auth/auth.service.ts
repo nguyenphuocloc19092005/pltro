@@ -3,6 +3,7 @@ import { compare, hash, hashSync } from 'bcryptjs';
 import {
   BadRequestException,
   ConflictException,
+  Logger,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -10,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, MoreThan, Not, Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import { BCRYPT_COST } from '../../common/constants/auth.constants';
 import { PasswordResetToken, User } from '../../database/entities';
 import { UserRole } from '../../database/enums';
@@ -44,7 +45,7 @@ export interface AuthResult {
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 /** One reset email per minute per account, to stop the form being used to spam someone's inbox. */
-const RESET_REQUEST_COOLDOWN_MS = 60 * 1000;
+const RESET_REQUEST_COOLDOWN_SECONDS = 60;
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -63,6 +64,7 @@ export interface GoogleProfileInput {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   /** Compared against when the email does not exist, so response time does not reveal registered emails. */
   private readonly dummyPasswordHash = hashSync('timing-attack-dummy-password', BCRYPT_COST);
 
@@ -196,13 +198,21 @@ export class AuthService {
    */
   async requestPasswordReset(dto: ForgotPasswordDto): Promise<void> {
     const user = await this.users.findOne({ where: { email: dto.email } });
+    // Server-side logs only: the HTTP response stays identical so nobody can probe which emails exist.
     if (user === null || !user.isActive) {
+      this.logger.warn(`Password reset skipped: no active account with email ${dto.email}`);
       return;
     }
-    const recent = await this.resetTokens.exists({
-      where: { userId: user.id, createdAt: MoreThan(new Date(Date.now() - RESET_REQUEST_COOLDOWN_MS)) },
-    });
+    // created_at is filled by MySQL (DEFAULT CURRENT_TIMESTAMP) in the server's time zone, so the
+    // comparison must use the server clock too; a JS Date would be off by the UTC offset on XAMPP.
+    const recent =
+      (await this.resetTokens
+        .createQueryBuilder('token')
+        .where('token.userId = :userId', { userId: user.id })
+        .andWhere(`token.createdAt > NOW() - INTERVAL ${RESET_REQUEST_COOLDOWN_SECONDS} SECOND`)
+        .getCount()) > 0;
     if (recent) {
+      this.logger.warn(`Password reset skipped: a link was sent to ${dto.email} less than 1 minute ago`);
       return;
     }
 

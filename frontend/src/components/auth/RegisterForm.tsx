@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useAuth, type RegisterInput } from '@/lib/auth/AuthProvider';
 import { destinationAfterLogin } from '@/lib/auth/redirects';
-import { FormError, GoogleButton, OrDivider, PasswordField, TextField } from './form-fields';
+import { FormError, GOOGLE_LOGIN_ENABLED, GoogleButton, OrDivider, PasswordField, TextField } from './form-fields';
 
 type Role = RegisterInput['role'];
 type Field = 'fullName' | 'email' | 'phone' | 'password';
@@ -111,7 +111,7 @@ export function RegisterForm() {
         </div>
       </fieldset>
 
-      {role === 'TENANT' && (
+      {GOOGLE_LOGIN_ENABLED && role === 'TENANT' && (
         <>
           <div className="mt-5">
             <GoogleButton onClick={loginWithGoogle} label="Đăng ký bằng Google" />
@@ -120,7 +120,7 @@ export function RegisterForm() {
         </>
       )}
 
-      <form onSubmit={handleSubmit} className={`space-y-4 ${role === 'LANDLORD' ? 'mt-5' : ''}`} noValidate>
+      <form onSubmit={handleSubmit} className={`space-y-4 ${role === 'LANDLORD' || !GOOGLE_LOGIN_ENABLED ? 'mt-5' : ''}`} noValidate>
         <FormError message={error} />
         <TextField
           label="Họ và tên"
