@@ -233,7 +233,7 @@ export function RoomDetailView({ roomId }: { roomId: number }) {
               )}
             </div>
 
-            <aside className="lg:sticky lg:top-6 lg:self-start">
+            <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
               <BookingPanel roomId={room.id} roomCode={room.code} isAvailable={room.isAvailable} />
               <p className="mt-3 flex flex-wrap items-center gap-1 px-1 text-xs text-ink-faint">
                 Chủ trọ: <span className="font-medium text-ink-soft">{room.landlordName}</span>

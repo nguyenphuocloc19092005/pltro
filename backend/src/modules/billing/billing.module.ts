@@ -10,6 +10,7 @@ import { InvoicesIssuedListener } from './application/invoices-issued.listener';
 import { PaymentsService } from './application/payments.service';
 import { InvoicePdfService } from './infrastructure/invoice-pdf.service';
 import { BillingController } from './presentation/billing.controller';
+import { VnpayController } from './presentation/vnpay.controller';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { BillingController } from './presentation/billing.controller';
     NotificationsModule,
     StorageModule,
   ],
-  controllers: [BillingController],
+  controllers: [BillingController, VnpayController],
   providers: [BillingService, InvoiceQueryService, InvoicePdfService, InvoicesIssuedListener, PaymentsService, BillingJobsService],
 })
 export class BillingModule {}

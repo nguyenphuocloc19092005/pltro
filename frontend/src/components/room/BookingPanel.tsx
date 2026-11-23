@@ -127,13 +127,14 @@ export function BookingPanel({ roomId, roomCode, isAvailable }: BookingPanelProp
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-[var(--radius-card)] border border-line p-5">
+    <form onSubmit={handleSubmit} className="min-w-0 rounded-[var(--radius-card)] border border-line p-5">
       <h2 className="font-semibold">Hẹn xem phòng</h2>
       <p className="mt-0.5 text-sm text-ink-soft">Mỗi lượt 30 phút, chủ trọ xác nhận trước giờ hẹn.</p>
 
-      <fieldset className="mt-4">
+      {/* min-w-0: a fieldset defaults to min-width: min-content and would stretch to fit all 14 days. */}
+      <fieldset className="mt-4 min-w-0">
         <legend className="sr-only">Chọn ngày</legend>
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2">
+        <div className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-2">
           {days.map((day, index) => {
             const selected = day === date;
             return (
@@ -146,7 +147,7 @@ export function BookingPanel({ roomId, roomCode, isAvailable }: BookingPanelProp
                   setTime(null);
                   setError(null);
                 }}
-                className={`flex w-14 shrink-0 flex-col items-center rounded-xl border py-2 text-sm transition-colors ${
+                className={`flex w-14 shrink-0 snap-start flex-col items-center rounded-xl border py-2 text-sm transition-colors ${
                   selected ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink-faint'
                 }`}
               >
@@ -160,7 +161,7 @@ export function BookingPanel({ roomId, roomCode, isAvailable }: BookingPanelProp
         </div>
       </fieldset>
 
-      <fieldset className="mt-3">
+      <fieldset className="mt-3 min-w-0">
         <legend className="mb-2 text-sm font-medium">
           Giờ trống {weekdayVi(date).toLowerCase()} {formatDateVi(date)}
         </legend>

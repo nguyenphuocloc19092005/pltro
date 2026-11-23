@@ -16,11 +16,22 @@ interface RoomCardProps {
 
 const MAX_AMENITIES = 3;
 const NEW_LISTING_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 'Đăng hôm nay', 'Đăng 5 ngày trước', 'Đăng 3 tuần trước', 'Đăng 2 tháng trước'. */
+function postedLabel(postedAt: string): string {
+  const days = Math.max(0, Math.floor((Date.now() - new Date(postedAt).getTime()) / DAY_MS));
+  if (days === 0) return 'Đăng hôm nay';
+  if (days < 7) return `Đăng ${days} ngày trước`;
+  if (days < 30) return `Đăng ${Math.floor(days / 7)} tuần trước`;
+  if (days < 365) return `Đăng ${Math.floor(days / 30)} tháng trước`;
+  return 'Đăng hơn 1 năm trước';
+}
 
 export function RoomCard({ room, referenceLabel, isSelected, onHoverChange, registerRef }: RoomCardProps) {
   const visibleAmenities = room.amenities.slice(0, MAX_AMENITIES);
   const hiddenCount = room.amenities.length - visibleAmenities.length;
-  const isNew = Date.now() - new Date(room.postedAt).getTime() < NEW_LISTING_DAYS * 24 * 60 * 60 * 1000;
+  const isNew = Date.now() - new Date(room.postedAt).getTime() < NEW_LISTING_DAYS * DAY_MS;
 
   return (
     <article
@@ -81,9 +92,12 @@ export function RoomCard({ room, referenceLabel, isSelected, onHoverChange, regi
           {hiddenCount > 0 && <li className="px-1 py-1 text-xs text-ink-faint">+{hiddenCount} tiện ích</li>}
         </ul>
 
-        <p className="pt-1">
-          <span className="tabular font-semibold">{formatVnd(room.price)}</span>
-          <span className="text-sm text-ink-soft"> /tháng</span>
+        <p className="flex items-baseline justify-between gap-3 pt-1">
+          <span>
+            <span className="tabular font-semibold">{formatVnd(room.price)}</span>
+            <span className="text-sm text-ink-soft"> /tháng</span>
+          </span>
+          {!isNew && <span className="shrink-0 text-xs text-ink-faint">{postedLabel(room.postedAt)}</span>}
         </p>
         {(room.electricityPrice !== null || room.waterNote !== null) && (
           <p className="text-xs text-ink-faint">

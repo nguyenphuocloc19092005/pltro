@@ -87,3 +87,11 @@ export async function openInvoicePdf(invoiceId: number): Promise<string | null> 
     return caught instanceof ApiError ? caught.message : 'Không mở được hóa đơn';
   }
 }
+
+// ---------------------------------------------------------------- VNPAY
+
+export const vnpayApi = {
+  status: () => apiFetch<{ enabled: boolean }>('/api/payments/vnpay/status'),
+  /** Returns the signed VNPAY URL; the caller redirects the whole page to it. */
+  create: (invoiceId: number) => apiFetch<{ paymentUrl: string }>(`/api/tenant/invoices/${invoiceId}/vnpay`, { method: 'POST' }),
+};
