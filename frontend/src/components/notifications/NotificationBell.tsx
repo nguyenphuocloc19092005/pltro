@@ -105,7 +105,8 @@ export function NotificationBell({ align = 'right' }: NotificationBellProps) {
       case 'PAYMENT':
         return isLandlord ? '/chu-tro/hoa-don' : '/toi/hoa-don';
       case 'CONTRACT':
-        return isLandlord && notification.refId !== null ? `/chu-tro/hop-dong/${notification.refId}` : null;
+        if (!isLandlord) return '/toi/hop-dong';
+        return notification.refId !== null ? `/chu-tro/hop-dong/${notification.refId}` : null;
       case 'BOARDING_HOUSE':
         return notification.refId !== null ? `/chu-tro/day-tro/${notification.refId}` : null;
       case 'APPOINTMENT':

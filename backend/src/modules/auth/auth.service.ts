@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { compare, hash, hashSync } from 'bcryptjs';
 import {
   BadRequestException,
@@ -7,13 +8,23 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { BCRYPT_COST } from '../../common/constants/auth.constants';
-import { User } from '../../database/entities';
+import { PasswordResetToken, User } from '../../database/entities';
 import { UserRole } from '../../database/enums';
 import type { AuthUser, SessionMeta } from '../../common/interfaces/auth.interface';
-import { ChangePasswordDto, LoginDto, normalizeVietnamesePhone, RegisterDto } from './dto/auth.dto';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  LoginDto,
+  normalizeVietnamesePhone,
+  RegisterDto,
+  ResetPasswordDto,
+  UpdateProfileDto,
+} from './dto/auth.dto';
+import { MailService } from '../mail/mail.service';
 import { TokenService } from './token.service';
 
 export interface PublicUser {
@@ -31,6 +42,18 @@ export interface AuthResult {
   user: PublicUser;
 }
 
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+/** One reset email per minute per account, to stop the form being used to spam someone's inbox. */
+const RESET_REQUEST_COOLDOWN_MS = 60 * 1000;
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function sha256(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
 export interface GoogleProfileInput {
   googleId: string;
   email: string;
@@ -45,7 +68,10 @@ export class AuthService {
 
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(PasswordResetToken) private readonly resetTokens: Repository<PasswordResetToken>,
     private readonly tokenService: TokenService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   async register(dto: RegisterDto, meta: SessionMeta): Promise<AuthResult> {
@@ -146,6 +172,89 @@ export class AuthService {
     await this.users.update(user.id, { passwordHash: await hash(dto.newPassword, BCRYPT_COST) });
     // Force every device to log in again with the new password.
     await this.tokenService.revokeAllForUser(user.id);
+  }
+
+  async updateProfile(userId: number, dto: UpdateProfileDto): Promise<PublicUser> {
+    const changes: Partial<Pick<User, 'fullName' | 'phone'>> = { fullName: dto.fullName };
+    if (dto.phone !== undefined) {
+      const phone = dto.phone === null ? null : normalizeVietnamesePhone(dto.phone);
+      if (phone !== null) {
+        const taken = await this.users.exists({ where: { phone, id: Not(userId) }, withDeleted: true });
+        if (taken) {
+          throw new ConflictException('Số điện thoại đã được tài khoản khác sử dụng');
+        }
+      }
+      changes.phone = phone;
+    }
+    await this.users.update(userId, changes);
+    return this.getProfile(userId);
+  }
+
+  /**
+   * Always resolves without telling whether the email exists (no account enumeration).
+   * The emailed link carries a random 32-byte token; only its SHA-256 is stored.
+   */
+  async requestPasswordReset(dto: ForgotPasswordDto): Promise<void> {
+    const user = await this.users.findOne({ where: { email: dto.email } });
+    if (user === null || !user.isActive) {
+      return;
+    }
+    const recent = await this.resetTokens.exists({
+      where: { userId: user.id, createdAt: MoreThan(new Date(Date.now() - RESET_REQUEST_COOLDOWN_MS)) },
+    });
+    if (recent) {
+      return;
+    }
+
+    const token = randomBytes(32).toString('hex');
+    await this.resetTokens.save(
+      this.resetTokens.create({
+        userId: user.id,
+        tokenHash: sha256(token),
+        expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+        usedAt: null,
+      }),
+    );
+
+    const frontendUrl = (this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000').split(',')[0].trim();
+    const link = `${frontendUrl}/dat-lai-mat-khau?token=${token}`;
+    await this.mail.send({
+      to: user.email,
+      subject: 'PLtro - Đặt lại mật khẩu',
+      text:
+        `Chào ${user.fullName},\n\n` +
+        `Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản PLtro.\n` +
+        `Mở liên kết sau trong vòng 30 phút để đặt mật khẩu mới:\n${link}\n\n` +
+        `Nếu không phải bạn yêu cầu, hãy bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên.`,
+      html:
+        `<p>Chào ${escapeHtml(user.fullName)},</p>` +
+        `<p>Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản PLtro.</p>` +
+        `<p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#0e6e5c;color:#fff;border-radius:999px;text-decoration:none">Đặt mật khẩu mới</a></p>` +
+        `<p>Liên kết hết hạn sau 30 phút. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.</p>`,
+    });
+  }
+
+  /** Consumes a reset token, sets the new password and signs out every device. */
+  async resetPassword(dto: ResetPasswordDto): Promise<void> {
+    const tokenHash = sha256(dto.token);
+    const record = await this.resetTokens.findOne({ where: { tokenHash } });
+    if (record === null || record.usedAt !== null || record.expiresAt.getTime() < Date.now()) {
+      throw new BadRequestException('Liên kết đã hết hạn hoặc đã được dùng. Hãy yêu cầu liên kết mới.');
+    }
+    // Conditional update makes the token single-use even with two concurrent requests.
+    const claimed = await this.resetTokens.update({ id: record.id, usedAt: IsNull() }, { usedAt: new Date() });
+    if ((claimed.affected ?? 0) === 0) {
+      throw new BadRequestException('Liên kết đã được dùng. Hãy yêu cầu liên kết mới.');
+    }
+
+    await this.users.update(record.userId, {
+      passwordHash: await hash(dto.newPassword, BCRYPT_COST),
+      // Receiving the email proves ownership of the address.
+      emailVerifiedAt: new Date(),
+    });
+    // Any other pending links for this account become useless.
+    await this.resetTokens.update({ userId: record.userId, usedAt: IsNull() }, { usedAt: new Date() });
+    await this.tokenService.revokeAllForUser(record.userId);
   }
 
   /**

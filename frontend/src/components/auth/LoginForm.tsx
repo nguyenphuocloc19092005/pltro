@@ -49,6 +49,11 @@ export function LoginForm() {
       <OrDivider />
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {searchParams.get('changed') === '1' && error === null && (
+          <p className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-sm text-brand">
+            Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.
+          </p>
+        )}
         <FormError message={error} />
         <TextField
           label="Email"
@@ -65,6 +70,11 @@ export function LoginForm() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
+        <p className="-mt-1 text-right text-sm">
+          <Link href="/quen-mat-khau" className="font-medium text-brand hover:underline">
+            Quên mật khẩu?
+          </Link>
+        </p>
         <button
           type="submit"
           disabled={submitting || email === '' || password === ''}

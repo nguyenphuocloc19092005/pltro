@@ -42,6 +42,9 @@ export interface ContractView {
   roomCode: string;
   houseId: number;
   houseName: string;
+  houseAddress: string;
+  /** Landlord contact, shown on the tenant's contract page. Null when the query did not load it. */
+  landlord: { fullName: string; phone: string | null; email: string } | null;
   tenant: TenantSummary;
   startDate: string;
   endDate: string;
@@ -96,6 +99,7 @@ export class ContractsService {
       .createQueryBuilder('contract')
       .innerJoinAndSelect('contract.room', 'room')
       .innerJoinAndSelect('contract.boardingHouse', 'house')
+      .innerJoinAndSelect('house.landlord', 'landlord')
       .innerJoinAndSelect('contract.tenant', 'tenant')
       .orderBy('contract.status', 'ASC')
       .addOrderBy('contract.endDate', 'ASC');
@@ -316,7 +320,7 @@ export class ContractsService {
   private async getAccessible(contractId: number, user: AuthUser): Promise<Contract> {
     const contract = await this.contracts.findOne({
       where: { id: contractId },
-      relations: { room: true, boardingHouse: true, tenant: true },
+      relations: { room: true, boardingHouse: { landlord: true }, tenant: true },
     });
     const allowed =
       contract !== null &&
@@ -358,6 +362,9 @@ export class ContractsService {
   }
 
   private toView(contract: Contract): ContractView {
+    const house = contract.boardingHouse;
+    // Some write paths load the house without its landlord relation.
+    const landlord = house.landlord as User | undefined;
     return {
       id: contract.id,
       code: contract.code,
@@ -365,7 +372,12 @@ export class ContractsService {
       roomId: contract.roomId,
       roomCode: contract.room.code,
       houseId: contract.boardingHouseId,
-      houseName: contract.boardingHouse.name,
+      houseName: house.name,
+      houseAddress: [house.addressLine, house.wardName, house.provinceName].filter((part) => part !== '').join(', '),
+      landlord:
+        landlord !== undefined
+          ? { fullName: landlord.fullName, phone: landlord.phone, email: landlord.email }
+          : null,
       tenant: {
         id: contract.tenant.id,
         fullName: contract.tenant.fullName,

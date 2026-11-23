@@ -35,6 +35,8 @@ export interface Contract {
   roomCode: string;
   houseId: number;
   houseName: string;
+  houseAddress: string;
+  landlord: { fullName: string; phone: string | null; email: string } | null;
   tenant: TenantSummary;
   startDate: string;
   endDate: string;
@@ -81,6 +83,10 @@ export const contractsApi = {
     apiFetch<Contract>(`/api/landlord/contracts/${id}/extend`, { method: 'POST', json: { endDate } }),
   terminate: (id: number, input: { terminatedOn: string; depositRefunded: number; note?: string }) =>
     apiFetch<Contract>(`/api/landlord/contracts/${id}/terminate`, { method: 'POST', json: input }),
+};
+
+export const tenantContractsApi = {
+  list: () => apiFetch<Contract[]>('/api/tenant/contracts'),
 };
 
 export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = {

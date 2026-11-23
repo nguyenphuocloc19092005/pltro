@@ -1,6 +1,7 @@
 'use client';
 
 import { LogOut } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/AuthProvider';
 
@@ -16,10 +17,10 @@ export function SidebarUser() {
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
         {user.fullName.trim().charAt(0).toUpperCase()}
       </span>
-      <div className="min-w-0 flex-1">
+      <Link href="/tai-khoan" className="min-w-0 flex-1 rounded-md hover:text-brand" title="Tài khoản">
         <p className="truncate text-sm font-medium">{user.fullName}</p>
         <p className="truncate text-xs text-ink-soft">{user.email}</p>
-      </div>
+      </Link>
       <button
         type="button"
         onClick={async () => {
@@ -36,7 +37,7 @@ export function SidebarUser() {
   );
 }
 
-/** Greeting with the logged-in landlord's name (the dashboard figures are still mock data). */
+/** Greeting with the logged-in landlord's name. */
 export function GreetingName({ fallback }: { fallback: string }) {
   const { user } = useAuth();
   return <>{user?.fullName ?? fallback}</>;

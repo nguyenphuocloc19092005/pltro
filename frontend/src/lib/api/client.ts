@@ -15,6 +15,16 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:300
  */
 export const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_PROXY === 'true' ? '' : API_URL;
 
+const NO_REFRESH_PATHS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/refresh',
+  '/api/auth/logout',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+  '/api/auth/change-password',
+];
+
 function baseUrlFor(path: string): string {
   return path.startsWith('/api/auth/') ? AUTH_URL : API_URL;
 }
@@ -143,8 +153,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}, i
     throw new ApiError(0, 'Không kết nối được máy chủ. Kiểm tra backend đã chạy chưa.');
   }
 
-  const isAuthEndpoint = path.startsWith('/api/auth/');
-  if (response.status === 401 && !isRetry && !isAuthEndpoint && accessToken !== null) {
+  // Credential endpoints answer 401 for wrong passwords: never treat that as an expired access token.
+  const isCredentialEndpoint = NO_REFRESH_PATHS.some((prefix) => path.startsWith(prefix));
+  if (response.status === 401 && !isRetry && !isCredentialEndpoint && accessToken !== null) {
     const refreshed = await refreshSession();
     if (refreshed !== null) {
       return apiFetch<T>(path, options, true);

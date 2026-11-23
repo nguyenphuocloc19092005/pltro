@@ -8,6 +8,7 @@ import { InvoiceItem } from './invoice-item.entity';
 import { Invoice } from './invoice.entity';
 import { Notification } from './notification.entity';
 import { Payment } from './payment.entity';
+import { PasswordResetToken } from './password-reset-token.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { Reservation } from './reservation.entity';
 import { Room } from './room.entity';
@@ -27,6 +28,7 @@ export {
   Notification,
   Payment,
   RefreshToken,
+  PasswordResetToken,
   Reservation,
   Room,
   ServiceFee,
@@ -49,6 +51,7 @@ export const ENTITIES = [
   Appointment,
   Notification,
   RefreshToken,
+  PasswordResetToken,
   ChatSession,
   ChatMessage,
 ] as const;

@@ -31,6 +31,10 @@ interface AuthContextValue {
   restoreSession: () => Promise<AuthUser | null>;
   /** Full-page redirect to the backend, which redirects to Google. */
   loginWithGoogle: () => void;
+  /** Replaces the cached user after a profile update. */
+  updateUser: (user: AuthUser) => void;
+  /** Clears the in-memory session without calling the API (after a password change the server already revoked it). */
+  clearSession: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -86,9 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = `${AUTH_URL}/api/auth/google`;
   }, []);
 
+  const updateUser = useCallback((next: AuthUser) => setUser(next), []);
+  const clearSession = useCallback(() => {
+    applySession(null);
+  }, [applySession]);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, login, register, logout, restoreSession, loginWithGoogle }),
-    [user, status, login, register, logout, restoreSession, loginWithGoogle],
+    () => ({ user, status, login, register, logout, restoreSession, loginWithGoogle, updateUser, clearSession }),
+    [user, status, login, register, logout, restoreSession, loginWithGoogle, updateUser, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -14,6 +14,7 @@ import { ChatbotModule } from './modules/chatbot/chatbot.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { IncidentsModule } from './modules/incidents/incidents.module';
+import { MailModule } from './modules/mail/mail.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PropertiesModule } from './modules/properties/properties.module';
 import { StorageModule } from './modules/storage/storage.module';
@@ -25,6 +26,7 @@ import { StorageModule } from './modules/storage/storage.module';
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     AuthModule,
+    MailModule,
     NotificationsModule,
     StorageModule,
     BillingModule,

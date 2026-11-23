@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarClock, LayoutGrid, LogOut, Receipt, ShieldCheck, Wrench } from 'lucide-react';
+import { CalendarClock, FileText, LayoutGrid, LogOut, Receipt, ShieldCheck, UserRound, Wrench } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -97,6 +97,16 @@ export function UserMenu() {
           )}
           {user.role === 'TENANT' && (
             <Link
+              href="/toi/hop-dong"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-surface"
+            >
+              <FileText className="size-4 text-ink-soft" aria-hidden />
+              Hợp đồng của tôi
+            </Link>
+          )}
+          {user.role === 'TENANT' && (
+            <Link
               href="/toi/hoa-don"
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-surface"
@@ -135,6 +145,15 @@ export function UserMenu() {
               Trang quản trị
             </Link>
           )}
+          <Link
+            href="/tai-khoan"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-surface"
+          >
+            <UserRound className="size-4 text-ink-soft" aria-hidden />
+            Tài khoản
+          </Link>
+          <div className="my-1 h-px bg-line" />
           <button
             type="button"
             onClick={async () => {
