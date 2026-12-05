@@ -6,8 +6,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ContractStatusBadge } from '@/components/landlord/StatusBadge';
 import { ApiError } from '@/lib/api/client';
 import { DEPOSIT_STATUS_LABEL, tenantContractsApi, type Contract, type ContractServiceSnapshot } from '@/lib/api/contracts';
+import { tenantReviewsApi, type TenantReview } from '@/lib/api/reviews';
 import { daysBetween, formatDateVi, todayVN } from '@/lib/date-vn';
+import { IdentityReminder } from '@/components/identity/IdentityReminder';
 import { formatVnd } from '@/lib/format';
+import { ContractReview } from './ContractReview';
 
 const CHARGE_LABEL: Record<ContractServiceSnapshot['chargeType'], string> = {
   METERED: 'theo chỉ số',
@@ -38,7 +41,14 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function ContractCard({ contract, today }: { contract: Contract; today: string }) {
+interface ContractCardProps {
+  contract: Contract;
+  today: string;
+  review: TenantReview | null;
+  onReviewChange: (contractId: number, review: TenantReview | null) => void;
+}
+
+function ContractCard({ contract, today, review, onReviewChange }: ContractCardProps) {
   const daysLeft = daysBetween(today, contract.endDate);
   const isActive = contract.status === 'ACTIVE';
   const progress = progressOf(contract, today);
@@ -179,6 +189,7 @@ function ContractCard({ contract, today }: { contract: Contract; today: string }
           </Link>
         </footer>
       )}
+      <ContractReview contract={contract} review={review} today={today} onChange={onReviewChange} />
     </article>
   );
 }
@@ -186,6 +197,7 @@ function ContractCard({ contract, today }: { contract: Contract; today: string }
 export function TenantContracts() {
   const [contracts, setContracts] = useState<Contract[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<TenantReview[]>([]);
   const today = todayVN();
 
   useEffect(() => {
@@ -193,7 +205,16 @@ export function TenantContracts() {
       .list()
       .then(setContracts)
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : 'Không tải được hợp đồng'));
+    tenantReviewsApi
+      .list()
+      .then(setReviews)
+      .catch(() => setReviews([]));
   }, []);
+
+  const reviewOf = (contractId: number): TenantReview | null =>
+    reviews.find((review) => review.contractId === contractId) ?? null;
+  const handleReviewChange = (contractId: number, review: TenantReview | null): void =>
+    setReviews((current) => [...current.filter((item) => item.contractId !== contractId), ...(review !== null ? [review] : [])]);
 
   const active = (contracts ?? []).filter((contract) => contract.status === 'ACTIVE');
   const past = (contracts ?? []).filter((contract) => contract.status !== 'ACTIVE');
@@ -207,6 +228,7 @@ export function TenantContracts() {
         </p>
       )}
 
+      <IdentityReminder className="mt-6" />
       {error !== null && <p className="mt-6 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
       {contracts === null && error === null && <div className="mt-6 h-64 animate-pulse rounded-[var(--radius-card)] bg-surface" />}
 
@@ -226,7 +248,13 @@ export function TenantContracts() {
       {active.length > 0 && (
         <div className="mt-6 space-y-6">
           {active.map((contract) => (
-            <ContractCard key={contract.id} contract={contract} today={today} />
+            <ContractCard
+              key={contract.id}
+              contract={contract}
+              today={today}
+              review={reviewOf(contract.id)}
+              onReviewChange={handleReviewChange}
+            />
           ))}
         </div>
       )}
@@ -236,7 +264,13 @@ export function TenantContracts() {
           <h2 className="mb-3 text-sm font-semibold text-ink-soft">Hợp đồng trước đây</h2>
           <div className="space-y-6 opacity-90">
             {past.map((contract) => (
-              <ContractCard key={contract.id} contract={contract} today={today} />
+              <ContractCard
+              key={contract.id}
+              contract={contract}
+              today={today}
+              review={reviewOf(contract.id)}
+              onReviewChange={handleReviewChange}
+            />
             ))}
           </div>
         </section>

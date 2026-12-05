@@ -1,12 +1,13 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { FormError, TextField } from '@/components/auth/form-fields';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { AMENITIES, AMENITY_FILTER_ORDER } from '@/lib/amenities';
 import { ApiError } from '@/lib/api/client';
 import type { Room, RoomInput } from '@/lib/api/properties';
 import type { Amenity } from '@/lib/types';
+import { RoomPhotosField } from './RoomPhotosField';
 
 interface RoomFormProps {
   initial?: Room;
@@ -22,11 +23,11 @@ export function RoomForm({ initial, onSubmit, onCancel }: RoomFormProps) {
   const [deposit, setDeposit] = useState<number | null>(initial?.defaultDeposit ?? null);
   const [maxOccupants, setMaxOccupants] = useState(String(initial?.maxOccupants ?? 2));
   const [amenities, setAmenities] = useState<Amenity[]>(initial?.amenities ?? []);
-  const [imageUrls, setImageUrls] = useState((initial?.imageUrls ?? []).join('\n'));
+  const [imageUrls, setImageUrls] = useState<string[]>(initial?.imageUrls ?? []);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [maintenance, setMaintenance] = useState(initial?.status === 'MAINTENANCE');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const imagesId = useId();
 
   const statusLocked = initial !== undefined && (initial.status === 'OCCUPIED' || initial.status === 'DEPOSITED');
 
@@ -50,12 +51,8 @@ export function RoomForm({ initial, onSubmit, onCancel }: RoomFormProps) {
       setError('Nhập giá thuê mỗi tháng');
       return;
     }
-    const urls = imageUrls
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '');
-    if (urls.some((url) => !/^https?:\/\//.test(url))) {
-      setError('Mỗi dòng ảnh phải là một đường dẫn bắt đầu bằng https://');
+    if (uploadingPhotos) {
+      setError('Ảnh đang tải lên, chờ một chút rồi lưu.');
       return;
     }
 
@@ -69,7 +66,7 @@ export function RoomForm({ initial, onSubmit, onCancel }: RoomFormProps) {
         defaultDeposit: deposit ?? price,
         maxOccupants: Number(maxOccupants),
         amenities,
-        imageUrls: urls,
+        imageUrls,
         status: statusLocked ? undefined : maintenance ? 'MAINTENANCE' : 'AVAILABLE',
       });
     } catch (caught) {
@@ -135,19 +132,7 @@ export function RoomForm({ initial, onSubmit, onCancel }: RoomFormProps) {
         </div>
       </fieldset>
 
-      <div>
-        <label htmlFor={imagesId} className="mb-1.5 block text-sm font-medium">
-          Ảnh phòng <span className="font-normal text-ink-faint">(mỗi dòng một đường dẫn ảnh, tối đa 10)</span>
-        </label>
-        <textarea
-          id={imagesId}
-          rows={3}
-          value={imageUrls}
-          onChange={(event) => setImageUrls(event.target.value)}
-          placeholder="https://…"
-          className="w-full rounded-lg border border-line px-3.5 py-2.5 text-sm outline-none placeholder:text-ink-faint hover:border-ink-faint focus:border-ink"
-        />
-      </div>
+      <RoomPhotosField value={imageUrls} onChange={setImageUrls} onUploadingChange={setUploadingPhotos} />
 
       {statusLocked ? (
         <p className="text-sm text-ink-soft">Phòng đang có người thuê/cọc nên trạng thái được hệ thống tự cập nhật.</p>
@@ -169,7 +154,7 @@ export function RoomForm({ initial, onSubmit, onCancel }: RoomFormProps) {
         </button>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || uploadingPhotos}
           className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-hover disabled:bg-line disabled:text-ink-faint"
         >
           {submitting ? 'Đang lưu…' : initial !== undefined ? 'Lưu thay đổi' : 'Thêm phòng'}

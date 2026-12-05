@@ -30,8 +30,8 @@ import {
   MAX_INCIDENT_IMAGES,
   type IncidentSummary,
   type IncidentView,
-  type UploadedImage,
 } from './incidents.service';
+import type { UploadedImage } from '../../common/utils/image.util';
 
 /** /api/tenant/incidents — the tenant reports problems in the room they rent. */
 @Controller('tenant/incidents')

@@ -103,7 +103,18 @@ export const landlordApi = {
   updateRoom: (roomId: number, input: Partial<RoomInput>) =>
     apiFetch<Room>(`${base}/rooms/${roomId}`, { method: 'PATCH', json: input }),
   deleteRoom: (roomId: number) => apiFetch<void>(`${base}/rooms/${roomId}`, { method: 'DELETE' }),
+
+  /** Uploads photos and returns their public URLs, to be stored in Room.imageUrls. */
+  uploadRoomPhotos: (files: File[]) => {
+    const form = new FormData();
+    files.forEach((file) => form.append('photos', file));
+    return apiFetch<{ urls: string[] }>(`${base}/room-photos`, { method: 'POST', formData: form });
+  },
 };
+
+export const MAX_ROOM_PHOTOS = 10;
+export const MAX_ROOM_PHOTO_BYTES = 5 * 1024 * 1024;
+export const ROOM_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // ---------------------------------------------------------------- public search
 

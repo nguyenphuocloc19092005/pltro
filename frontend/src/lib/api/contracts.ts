@@ -9,6 +9,8 @@ export interface TenantSummary {
   fullName: string;
   email: string;
   phone: string | null;
+  /** Only on tenant lookup: CCCD number + both photos submitted (required for a contract). */
+  identityComplete?: boolean;
 }
 
 export interface ContractServiceSnapshot {

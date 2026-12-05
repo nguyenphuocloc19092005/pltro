@@ -1,15 +1,18 @@
 'use client';
 
-import { ArrowLeft, BadgeCheck, MapPin } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, MapPin, Star } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { UserMenu } from '@/components/auth/UserMenu';
+import { MessageLandlordButton } from '@/components/messages/MessageLandlordButton';
+import { RoomReviewsSection } from '@/components/reviews/RoomReviewsSection';
 import { getRoomDetail, type RoomDetail, type RoomFee } from '@/lib/api/appointments';
 import { ApiError } from '@/lib/api/client';
 import { AMENITIES } from '@/lib/amenities';
 import { formatVnd } from '@/lib/format';
 import { BookingPanel } from './BookingPanel';
+import { FavoriteButton } from './FavoriteButton';
 
 const RoomLocationMap = dynamic(() => import('./RoomLocationMap'), {
   ssr: false,
@@ -117,6 +120,16 @@ export function RoomDetailView({ roomId }: { roomId: number }) {
                     <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
                     {room.address}, {room.area}
                   </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <FavoriteButton roomId={room.id} variant="outline" />
+                    {room.rating !== undefined && room.rating !== null && (
+                      <a href="#danh-gia" className="inline-flex items-center gap-1.5 text-sm hover:underline">
+                        <Star className="size-4 fill-amber text-amber" aria-hidden />
+                        <span className="tabular font-semibold">{room.rating.average.toFixed(1)}</span>
+                        <span className="text-ink-soft">({room.rating.count} đánh giá)</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <p className="text-right">
                   <span className="tabular block text-2xl font-semibold tracking-tight">{formatVnd(room.price)}</span>
@@ -210,6 +223,8 @@ export function RoomDetailView({ roomId }: { roomId: number }) {
                 </a>
               </section>
 
+              <RoomReviewsSection roomId={room.id} houseName={room.houseName} />
+
               {room.otherRooms.length > 0 && (
                 <section className="mt-8">
                   <h2 className="text-lg font-semibold">Phòng trống khác ở {room.houseName}</h2>
@@ -235,6 +250,7 @@ export function RoomDetailView({ roomId }: { roomId: number }) {
 
             <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
               <BookingPanel roomId={room.id} roomCode={room.code} isAvailable={room.isAvailable} />
+              <MessageLandlordButton roomId={room.id} />
               <p className="mt-3 flex flex-wrap items-center gap-1 px-1 text-xs text-ink-faint">
                 Chủ trọ: <span className="font-medium text-ink-soft">{room.landlordName}</span>
                 {room.landlordVerified && (
@@ -243,7 +259,7 @@ export function RoomDetailView({ roomId }: { roomId: number }) {
                     Đã xác minh
                   </span>
                 )}
-                <span className="w-full">Số điện thoại hiển thị sau khi lịch hẹn được xác nhận.</span>
+                <span className="w-full">Số điện thoại hiển thị sau khi lịch hẹn được xác nhận. Bạn có thể nhắn tin hỏi trước.</span>
               </p>
             </aside>
           </div>

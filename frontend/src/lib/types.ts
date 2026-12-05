@@ -34,6 +34,13 @@ export interface RoomListing {
   imageUrl: string | null;
   /** ISO date */
   postedAt: string;
+  /** Average tenant rating of the boarding house; null or missing when nobody has reviewed it. */
+  rating?: RatingSummary | null;
+}
+
+export interface RatingSummary {
+  average: number;
+  count: number;
 }
 
 export type SortOption = 'price-asc' | 'price-desc' | 'newest' | 'nearest';

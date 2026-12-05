@@ -50,6 +50,10 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
       }
     }
   }
+  const dataKey = config['DATA_ENCRYPTION_KEY'];
+  if (config['NODE_ENV'] === 'production' && (typeof dataKey !== 'string' || dataKey.length < 32)) {
+    problems.push('DATA_ENCRYPTION_KEY (at least 32 characters) is required in production to encrypt CCCD numbers');
+  }
   if (config['NODE_ENV'] === 'production' && config['COOKIE_SECURE'] !== 'true') {
     problems.push('COOKIE_SECURE must be true in production (HTTPS)');
   }

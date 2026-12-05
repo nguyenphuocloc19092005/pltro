@@ -10,6 +10,7 @@ import { formatMonthLong, formatPercent, formatVnd } from '@/lib/format';
 import { onRealtimeNotification } from '@/lib/realtime';
 import type { LandlordDashboardData, RoomStatus } from '@/lib/types';
 import { DashboardSidebar } from './DashboardSidebar';
+import { ExportReportButton } from './ExportReportButton';
 import { HouseSwitcher } from './HouseSwitcher';
 import { KpiCard, Trend } from './KpiCard';
 import { RevenueChart } from './RevenueChart';
@@ -258,8 +259,9 @@ export function LandlordDashboard() {
             </h1>
           </div>
           {data !== null && !noHouses && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <HouseSwitcher houses={data.boardingHouses} value={houseId} onChange={setHouseId} />
+              <ExportReportButton boardingHouseId={houseId} />
               <Link
                 href="/chu-tro/chot-so"
                 className="inline-block h-10 rounded-full bg-brand px-5 text-sm font-semibold leading-10 text-white transition-colors hover:bg-brand-hover"

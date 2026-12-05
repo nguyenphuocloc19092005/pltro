@@ -140,10 +140,24 @@ export function CreateContractForm() {
     }
   };
 
+  /** Re-runs the lookup for the selected tenant after they add their CCCD. */
+  const recheckTenant = async (): Promise<void> => {
+    if (tenant === null) return;
+    setSearchingTenant(true);
+    try {
+      setTenant(await contractsApi.lookupTenant(tenant.email));
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'Không kiểm tra được người thuê');
+    } finally {
+      setSearchingTenant(false);
+    }
+  };
+
   const submit = async (activate: boolean): Promise<void> => {
     setError(null);
     if (room === null) return setError('Chọn phòng cho thuê');
     if (tenant === null) return setError('Tìm và chọn người thuê');
+    if (tenant.identityComplete === false) return setError('Người thuê chưa cập nhật CCCD');
     if (endDate <= startDate) return setError('Ngày kết thúc phải sau ngày bắt đầu');
     if (rent === null) return setError('Nhập tiền thuê');
     const electric = Number(electricIndex);
@@ -274,6 +288,23 @@ export function CreateContractForm() {
               </button>
             </div>
           )}
+          {tenant !== null && tenant.identityComplete === false && (
+            <div role="alert" className="mt-3 rounded-xl border border-amber bg-amber/10 px-4 py-3 text-sm">
+              <p className="font-medium">Người thuê chưa cập nhật CCCD</p>
+              <p className="mt-1 text-ink-soft">
+                Hợp đồng chỉ lập được khi người thuê đã nhập số CCCD và ảnh 2 mặt (Tài khoản → Căn cước công dân). Nhắc họ
+                cập nhật rồi bấm kiểm tra lại.
+              </p>
+              <button
+                type="button"
+                onClick={() => void recheckTenant()}
+                disabled={searchingTenant}
+                className="mt-2 rounded-full border border-line bg-white px-4 py-1.5 text-sm font-medium hover:border-ink"
+              >
+                {searchingTenant ? 'Đang kiểm tra…' : 'Kiểm tra lại'}
+              </button>
+            </div>
+          )}
         </Step>
 
         <Step title="Thời hạn và tiền">
@@ -389,7 +420,7 @@ export function CreateContractForm() {
           </div>
           <button
             type="button"
-            disabled={submitting !== null}
+            disabled={submitting !== null || tenant?.identityComplete === false}
             onClick={() => void submit(false)}
             className="h-11 rounded-full border border-line px-5 text-sm font-medium hover:border-ink disabled:text-ink-faint"
           >
@@ -397,7 +428,7 @@ export function CreateContractForm() {
           </button>
           <button
             type="submit"
-            disabled={submitting !== null}
+            disabled={submitting !== null || tenant?.identityComplete === false}
             className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-hover disabled:bg-line disabled:text-ink-faint"
           >
             {submitting === 'activate' ? 'Đang tạo…' : 'Tạo và kích hoạt'}

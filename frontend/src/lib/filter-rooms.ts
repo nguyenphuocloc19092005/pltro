@@ -7,7 +7,7 @@ export const DEFAULT_FILTERS: RoomFilters = {
   maxPrice: null,
   minArea: null,
   amenities: [],
-  sort: 'nearest',
+  sort: 'newest',
 };
 
 function normalize(text: string): string {

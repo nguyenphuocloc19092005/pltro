@@ -1,13 +1,14 @@
 'use client';
 
+import { Star } from 'lucide-react';
 import Link from 'next/link';
+import { FavoriteButton } from '@/components/room/FavoriteButton';
 import { AMENITIES } from '@/lib/amenities';
 import type { RoomWithDistance } from '@/lib/filter-rooms';
-import { formatDistance, formatVnd } from '@/lib/format';
+import { formatVnd } from '@/lib/format';
 
 interface RoomCardProps {
   room: RoomWithDistance;
-  referenceLabel: string;
   /** Its house pin was clicked on the map. */
   isSelected: boolean;
   onHoverChange: (roomId: number | null) => void;
@@ -28,7 +29,7 @@ function postedLabel(postedAt: string): string {
   return 'Đăng hơn 1 năm trước';
 }
 
-export function RoomCard({ room, referenceLabel, isSelected, onHoverChange, registerRef }: RoomCardProps) {
+export function RoomCard({ room, isSelected, onHoverChange, registerRef }: RoomCardProps) {
   const visibleAmenities = room.amenities.slice(0, MAX_AMENITIES);
   const hiddenCount = room.amenities.length - visibleAmenities.length;
   const isNew = Date.now() - new Date(room.postedAt).getTime() < NEW_LISTING_DAYS * DAY_MS;
@@ -60,6 +61,8 @@ export function RoomCard({ room, referenceLabel, isSelected, onHoverChange, regi
             Mới đăng
           </span>
         )}
+        {/* z-10 keeps the heart above the card-wide link overlay. */}
+        <FavoriteButton roomId={room.id} className="absolute right-3 top-3 z-10" />
       </div>
 
       <div className="mt-3 space-y-1">
@@ -75,9 +78,18 @@ export function RoomCard({ room, referenceLabel, isSelected, onHoverChange, regi
         <p className="truncate text-sm text-ink-soft">
           {room.address}, {room.area}
         </p>
-        <p className="text-sm text-ink-soft">
-          Cách {referenceLabel} {formatDistance(room.distanceKm)}
-        </p>
+        {room.rating !== undefined && room.rating !== null && (
+          <p className="text-sm text-ink-soft">
+            <span
+              className="inline-flex items-center gap-1 text-xs"
+              aria-label={`Đánh giá ${room.rating.average} trên 5, ${room.rating.count} lượt`}
+            >
+              <Star className="size-3.5 fill-amber text-amber" aria-hidden />
+              <span className="tabular font-semibold text-ink">{room.rating.average.toFixed(1)}</span>
+              <span className="text-ink-faint">({room.rating.count} đánh giá)</span>
+            </span>
+          </p>
+        )}
 
         <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Tiện ích">
           {visibleAmenities.map((amenity) => {

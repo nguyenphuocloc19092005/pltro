@@ -5,7 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { connectRealtime, NOTIFICATION_EVENT, type RealtimeNotification } from '@/lib/realtime';
+import {
+  connectRealtime,
+  MESSAGE_EVENT,
+  MESSAGE_UNREAD_EVENT,
+  NOTIFICATION_EVENT,
+  type RealtimeNotification,
+} from '@/lib/realtime';
+import type { DirectMessage } from '@/lib/api/messages';
 
 interface NotificationPage {
   items: RealtimeNotification[];
@@ -66,6 +73,13 @@ export function NotificationBell({ align = 'right' }: NotificationBellProps) {
       window.dispatchEvent(new CustomEvent<RealtimeNotification>(NOTIFICATION_EVENT, { detail: notification }));
     });
     socket.on('notification:unread-count', ({ count }) => setUnread(count));
+    // Direct messages share this socket; pages listen through window events (see onRealtimeMessage).
+    socket.on('message:new', (message) => {
+      window.dispatchEvent(new CustomEvent<DirectMessage>(MESSAGE_EVENT, { detail: message }));
+    });
+    socket.on('message:unread-count', (payload) => {
+      window.dispatchEvent(new CustomEvent<{ count: number }>(MESSAGE_UNREAD_EVENT, { detail: payload }));
+    });
 
     return () => {
       cancelled = true;

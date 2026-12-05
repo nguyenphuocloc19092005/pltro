@@ -12,6 +12,7 @@ import type { JwtAccessPayload } from '../../common/interfaces/auth.interface';
 import {
   userRoom,
   type BillingCompletedPayload,
+  type DirectMessagePayload,
   type ClientToServerEvents,
   type NotificationPayload,
   type InterServerEvents,
@@ -77,6 +78,14 @@ export class NotificationsGateway implements OnGatewayConnection<TypedSocket>, O
 
   emitBillingCompleted(userId: number, payload: BillingCompletedPayload): void {
     this.server.to(userRoom(userId)).emit('billing:completed', payload);
+  }
+
+  emitMessage(userId: number, payload: DirectMessagePayload): void {
+    this.server.to(userRoom(userId)).emit('message:new', payload);
+  }
+
+  emitMessageUnreadCount(userId: number, count: number): void {
+    this.server.to(userRoom(userId)).emit('message:unread-count', { count });
   }
 
   private extractToken(client: TypedSocket): string | null {

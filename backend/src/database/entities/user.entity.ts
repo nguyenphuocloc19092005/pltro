@@ -10,6 +10,7 @@ import { Notification } from './notification.entity';
 @Index('uq_users_google_id', ['googleId'], { unique: true })
 @Index('uq_users_phone', ['phone'], { unique: true })
 @Index('idx_users_role_active', ['role', 'isActive'])
+@Index('uq_users_citizen_id_hash', ['citizenIdHash'], { unique: true })
 export class User extends AuditableEntity {
   /** 191 chars keeps the unique index within InnoDB limits on utf8mb4. */
   @Column({ name: 'email', type: 'varchar', length: 191 })
@@ -35,6 +36,20 @@ export class User extends AuditableEntity {
   /** Citizen ID (CCCD) encrypted at application level (AES-256-GCM). */
   @Column({ name: 'citizen_id_encrypted', type: 'varchar', length: 255, nullable: true, select: false })
   citizenIdEncrypted!: string | null;
+
+  /** HMAC blind index of the CCCD number: enforces one account per CCCD without decrypting. */
+  @Column({ name: 'citizen_id_hash', type: 'char', length: 64, nullable: true, select: false })
+  citizenIdHash!: string | null;
+
+  /** Private storage keys of the CCCD photos (front/back). Never exposed as public URLs. */
+  @Column({ name: 'citizen_id_front_key', type: 'varchar', length: 500, nullable: true, select: false })
+  citizenIdFrontKey!: string | null;
+
+  @Column({ name: 'citizen_id_back_key', type: 'varchar', length: 500, nullable: true, select: false })
+  citizenIdBackKey!: string | null;
+
+  @Column({ name: 'citizen_id_updated_at', type: 'datetime', nullable: true })
+  citizenIdUpdatedAt!: Date | null;
 
   @Column({ name: 'role', type: 'enum', enum: UserRole, default: UserRole.TENANT })
   role!: UserRole;

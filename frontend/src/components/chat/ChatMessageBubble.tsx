@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatDistance, formatVnd } from '@/lib/format';
+import { formatVnd } from '@/lib/format';
 import type { ChatMessage, ChatQuickReply } from '@/lib/types';
 
 interface ChatMessageBubbleProps {
@@ -36,7 +36,7 @@ export function ChatMessageBubble({ message, interactive, onQuickReply }: ChatMe
                   </Link>
                 </p>
                 <p className="text-xs text-ink-soft">
-                  {room.areaM2} m²{room.distanceKm !== null ? `, cách ${formatDistance(room.distanceKm)}` : ''}
+                  {room.areaM2} m²
                 </p>
               </div>
               <span className="tabular shrink-0 text-sm font-semibold">{formatVnd(room.price)}</span>

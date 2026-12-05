@@ -13,10 +13,14 @@ import { BillingModule } from './modules/billing/billing.module';
 import { ChatbotModule } from './modules/chatbot/chatbot.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { FavoritesModule } from './modules/favorites/favorites.module';
 import { IncidentsModule } from './modules/incidents/incidents.module';
+import { IdentityModule } from './modules/identity/identity.module';
 import { MailModule } from './modules/mail/mail.module';
+import { MessagesModule } from './modules/messages/messages.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PropertiesModule } from './modules/properties/properties.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 import { StorageModule } from './modules/storage/storage.module';
 
 @Module({
@@ -37,6 +41,10 @@ import { StorageModule } from './modules/storage/storage.module';
     IncidentsModule,
     DashboardModule,
     AdminModule,
+    FavoritesModule,
+    ReviewsModule,
+    MessagesModule,
+    IdentityModule,
   ],
   controllers: [AppController],
 })

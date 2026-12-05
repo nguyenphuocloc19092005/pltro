@@ -13,7 +13,7 @@ const WELCOME: ChatMessage = {
   content: 'Chào bạn! Mình có thể tìm phòng theo giá và khu vực, trả lời về nội quy, chi phí, và đặt lịch xem phòng.',
 };
 
-const SUGGESTIONS = ['Phòng dưới 3 triệu gần trường', 'Tiền điện nước tính thế nào?', 'Đặt lịch xem phòng A101 lúc 15h mai'];
+const SUGGESTIONS = ['Phòng dưới 3 triệu có máy lạnh', 'Tiền điện nước tính thế nào?', 'Đặt lịch xem phòng A101 lúc 15h mai'];
 
 export function ChatWidget() {
   const router = useRouter();

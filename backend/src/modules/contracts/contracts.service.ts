@@ -19,6 +19,7 @@ import {
   RoomStatus,
   UserRole,
 } from '../../database/enums';
+import { IdentityService } from '../identity/identity.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import type {
   CreateContractDto,
@@ -32,7 +33,12 @@ export interface TenantSummary {
   fullName: string;
   email: string;
   phone: string | null;
+  /** Only on tenant lookup: CCCD number + both photos submitted (required to create or activate a contract). */
+  identityComplete?: boolean;
 }
+
+const IDENTITY_REQUIRED_MESSAGE =
+  'Người thuê chưa cập nhật CCCD (số CCCD và ảnh 2 mặt). Nhắc người thuê vào Tài khoản → CCCD để bổ sung rồi thử lại.';
 
 export interface ContractView {
   id: number;
@@ -81,6 +87,7 @@ export class ContractsService {
     @InjectRepository(Contract) private readonly contracts: Repository<Contract>,
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly notifications: NotificationsService,
+    private readonly identity: IdentityService,
   ) {}
 
   /** Exact match only (no partial search) so landlords cannot browse the user base. */
@@ -91,7 +98,13 @@ export class ContractsService {
     if (user === null) {
       throw new NotFoundException('Không tìm thấy người thuê. Người thuê cần đăng ký tài khoản PLtro trước.');
     }
-    return { id: user.id, fullName: user.fullName, email: user.email, phone: user.phone };
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      identityComplete: await this.identity.isComplete(user.id),
+    };
   }
 
   async list(user: AuthUser, query: ListContractsQueryDto): Promise<ContractView[]> {
@@ -131,6 +144,9 @@ export class ContractsService {
     const tenant = await this.users.findOne({ where: { id: dto.tenantId, role: UserRole.TENANT, isActive: true } });
     if (tenant === null) {
       throw new BadRequestException('Người thuê không hợp lệ');
+    }
+    if (!(await this.identity.isComplete(tenant.id))) {
+      throw new BadRequestException(IDENTITY_REQUIRED_MESSAGE);
     }
 
     let contractId: number;
@@ -206,6 +222,11 @@ export class ContractsService {
   }
 
   async activate(contractId: number, user: AuthUser): Promise<ContractView> {
+    // Drafts created before CCCD became mandatory must also satisfy it before going live.
+    const draft = await this.contracts.findOne({ where: { id: contractId }, select: { id: true, tenantId: true } });
+    if (draft !== null && !(await this.identity.isComplete(draft.tenantId))) {
+      throw new BadRequestException(IDENTITY_REQUIRED_MESSAGE);
+    }
     try {
       await this.dataSource.transaction(async (manager) => {
         const contract = await this.lockOwnedContract(manager, contractId, user);

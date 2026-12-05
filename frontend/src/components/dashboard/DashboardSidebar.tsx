@@ -5,10 +5,13 @@ import {
   Gauge,
   LayoutGrid,
   type LucideIcon,
+  MessageCircle,
   Receipt,
+  Star,
   Wrench,
 } from 'lucide-react';
 import Link from 'next/link';
+import { UnreadMessagesBadge } from '@/components/messages/UnreadMessagesBadge';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { OpenIncidentsBadge } from './OpenIncidentsBadge';
 import { SidebarUser } from './SidebarUser';
@@ -18,7 +21,7 @@ interface NavItem {
   href: string;
   icon: LucideIcon;
   /** Client component that renders its own live count. */
-  liveBadge?: 'incidents';
+  liveBadge?: 'incidents' | 'messages';
 }
 
 interface DashboardSidebarProps {
@@ -36,6 +39,8 @@ export function DashboardSidebar({ activeHref }: DashboardSidebarProps) {
     { label: 'Hóa đơn', href: '/chu-tro/hoa-don', icon: Receipt },
     { label: 'Sự cố', href: '/chu-tro/su-co', icon: Wrench, liveBadge: 'incidents' },
     { label: 'Lịch xem phòng', href: '/chu-tro/lich-xem', icon: CalendarClock },
+    { label: 'Tin nhắn', href: '/chu-tro/tin-nhan', icon: MessageCircle, liveBadge: 'messages' },
+    { label: 'Đánh giá', href: '/chu-tro/danh-gia', icon: Star },
   ];
 
   return (
@@ -62,6 +67,7 @@ export function DashboardSidebar({ activeHref }: DashboardSidebarProps) {
               <Icon className="size-4" aria-hidden />
               <span className="flex-1">{item.label}</span>
               {item.liveBadge === 'incidents' && <OpenIncidentsBadge />}
+              {item.liveBadge === 'messages' && <UnreadMessagesBadge />}
             </Link>
           );
         })}

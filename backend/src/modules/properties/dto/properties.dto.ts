@@ -194,7 +194,9 @@ export class CreateRoomDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUrl({ protocols: ['https', 'http'], require_protocol: true }, { each: true })
+  // require_tld: false accepts photos served by a local backend (http://localhost:3001/api/room-photos/...).
+  @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }, { each: true })
+  @MaxLength(500, { each: true })
   imageUrls?: string[];
 
   @IsOptional()

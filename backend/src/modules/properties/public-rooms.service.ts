@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { Room, ServiceFee } from '../../database/entities';
+import { Room, RoomReview, ServiceFee } from '../../database/entities';
 import type { RoomAmenity } from '../../database/entities/room.entity';
 import { ChargeType, ListingStatus, RoomStatus, UtilityType } from '../../database/enums';
 import type { SearchRoomsQueryDto } from './dto/properties.dto';
@@ -26,6 +26,18 @@ export interface RoomListingView {
   imageUrl: string | null;
   postedAt: string;
   distanceKm: number | null;
+  /** Average tenant rating of the boarding house; null when nobody has reviewed it yet. */
+  rating: RatingSummary | null;
+}
+
+export interface RatingSummary {
+  average: number;
+  count: number;
+}
+
+/** A saved room: may no longer be available, so the card can grey it out. */
+export interface SavedRoomView extends RoomListingView {
+  isAvailable: boolean;
 }
 
 export interface RoomFeeView {
@@ -71,6 +83,7 @@ export class PublicRoomsService {
   constructor(
     @InjectRepository(Room) private readonly rooms: Repository<Room>,
     @InjectRepository(ServiceFee) private readonly fees: Repository<ServiceFee>,
+    @InjectRepository(RoomReview) private readonly reviews: Repository<RoomReview>,
   ) {}
 
   async search(query: SearchRoomsQueryDto): Promise<RoomSearchPage> {
@@ -106,9 +119,12 @@ export class PublicRoomsService {
     if (sort === 'newest' || sort === 'nearest') qb.orderBy('room.createdAt', 'DESC');
 
     const [rooms, total] = await qb.take(query.limit ?? DEFAULT_LIMIT).getManyAndCount();
-    const priceInfo = await this.loadPriceInfo([...new Set(rooms.map((room) => room.boardingHouseId))]);
+    const houseIds = [...new Set(rooms.map((room) => room.boardingHouseId))];
+    const [priceInfo, ratings] = await Promise.all([this.loadPriceInfo(houseIds), this.loadRatings(houseIds)]);
 
-    const items = rooms.map((room) => this.toView(room, priceInfo.get(room.boardingHouseId), query));
+    const items = rooms.map((room) =>
+      this.toView(room, priceInfo.get(room.boardingHouseId), query, ratings.get(room.boardingHouseId) ?? null),
+    );
     if (sort === 'nearest' && query.lat !== undefined) {
       items.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
     }
@@ -124,8 +140,9 @@ export class PublicRoomsService {
       throw new NotFoundException('Không tìm thấy phòng');
     }
     const house = room.boardingHouse;
-    const [priceInfo, fees, siblings] = await Promise.all([
+    const [priceInfo, ratings, fees, siblings] = await Promise.all([
       this.loadPriceInfo([room.boardingHouseId]),
+      this.loadRatings([room.boardingHouseId]),
       this.fees.find({
         where: { boardingHouseId: house.id, isActive: true },
         order: { chargeType: 'ASC', id: 'ASC' },
@@ -138,7 +155,7 @@ export class PublicRoomsService {
     ]);
 
     return {
-      ...this.toView(room, priceInfo.get(room.boardingHouseId), {}),
+      ...this.toView(room, priceInfo.get(room.boardingHouseId), {}, ratings.get(room.boardingHouseId) ?? null),
       floor: room.floor,
       imageUrls: room.imageUrls,
       isAvailable: room.status === RoomStatus.AVAILABLE,
@@ -152,6 +169,56 @@ export class PublicRoomsService {
         .slice(0, 6)
         .map((sibling) => ({ id: sibling.id, code: sibling.code, price: sibling.basePrice, areaM2: sibling.areaM2 })),
     };
+  }
+
+  /** Rooms in the given order (e.g. a tenant's saved list); rooms of houses no longer listed are skipped. */
+  async listByIds(roomIds: number[]): Promise<SavedRoomView[]> {
+    if (roomIds.length === 0) {
+      return [];
+    }
+    const rooms = await this.rooms.find({ where: { id: In(roomIds) }, relations: { boardingHouse: true } });
+    // The relation is missing when the house was soft-deleted.
+    const listed = rooms.filter(
+      (room) => (room.boardingHouse as Room['boardingHouse'] | null | undefined)?.listingStatus === ListingStatus.APPROVED,
+    );
+    const houseIds = [...new Set(listed.map((room) => room.boardingHouseId))];
+    const [priceInfo, ratings] = await Promise.all([this.loadPriceInfo(houseIds), this.loadRatings(houseIds)]);
+    const byId = new Map(listed.map((room) => [room.id, room]));
+    return roomIds.flatMap((id) => {
+      const room = byId.get(id);
+      if (room === undefined) {
+        return [];
+      }
+      return [
+        {
+          ...this.toView(room, priceInfo.get(room.boardingHouseId), {}, ratings.get(room.boardingHouseId) ?? null),
+          isAvailable: room.status === RoomStatus.AVAILABLE,
+        },
+      ];
+    });
+  }
+
+  /** Average rating per boarding house, one grouped query. */
+  private async loadRatings(houseIds: number[]): Promise<Map<number, RatingSummary>> {
+    const result = new Map<number, RatingSummary>();
+    if (houseIds.length === 0) {
+      return result;
+    }
+    const rows = await this.reviews
+      .createQueryBuilder('review')
+      .select('review.boardingHouseId', 'houseId')
+      .addSelect('AVG(review.rating)', 'average')
+      .addSelect('COUNT(*)', 'count')
+      .where('review.boardingHouseId IN (:...houseIds)', { houseIds })
+      .groupBy('review.boardingHouseId')
+      .getRawMany<{ houseId: string | number; average: string | number; count: string | number }>();
+    for (const row of rows) {
+      result.set(Number(row.houseId), {
+        average: Math.round(Number(row.average) * 10) / 10,
+        count: Number(row.count),
+      });
+    }
+    return result;
   }
 
   /** Electricity price and a short water description per house, from its active service fees. */
@@ -179,6 +246,7 @@ export class PublicRoomsService {
     room: Room,
     prices: { electricity: number | null; water: string | null } | undefined,
     query: Pick<SearchRoomsQueryDto, 'lat' | 'lng'>,
+    rating: RatingSummary | null,
   ): RoomListingView {
     const house = room.boardingHouse;
     const distanceKm =
@@ -204,6 +272,7 @@ export class PublicRoomsService {
       imageUrl: room.imageUrls[0] ?? null,
       postedAt: room.createdAt.toISOString().slice(0, 10),
       distanceKm,
+      rating,
     };
   }
 }

@@ -6,6 +6,7 @@ import { FormError, PasswordField, TextField } from '@/components/auth/form-fiel
 import { accountApi, passwordProblem } from '@/lib/api/account';
 import { ApiError, type UserRole } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { IdentitySection } from './IdentitySection';
 
 const ROLE_LABEL: Record<UserRole, string> = { TENANT: 'Người thuê', LANDLORD: 'Chủ trọ', ADMIN: 'Quản trị' };
 
@@ -15,9 +16,19 @@ function displayPhone(phone: string | null): string {
   return phone.startsWith('+84') ? `0${phone.slice(3)}` : phone;
 }
 
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="grid gap-6 border-b border-line py-8 last:border-b-0 md:grid-cols-[240px_1fr]">
+    <section id={id} className="scroll-mt-20 grid gap-6 border-b border-line py-8 last:border-b-0 md:grid-cols-[240px_1fr]">
       <div>
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-ink-soft">{description}</p>
@@ -232,6 +243,15 @@ export function AccountSettings() {
       <Section title="Thông tin cá nhân" description="Họ tên và số điện thoại hiển thị trong hợp đồng, hóa đơn và lịch hẹn.">
         <ProfileForm />
       </Section>
+      {user.role === 'TENANT' && (
+        <Section
+          id="cccd"
+          title="Căn cước công dân"
+          description="Bắt buộc trước khi ký hợp đồng thuê. Chủ trọ dùng để làm hợp đồng và đăng ký tạm trú."
+        >
+          <IdentitySection />
+        </Section>
+      )}
       <Section title="Mật khẩu" description="Đổi xong, mọi thiết bị sẽ phải đăng nhập lại.">
         <PasswordForm />
       </Section>

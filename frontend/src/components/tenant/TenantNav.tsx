@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { UnreadMessagesBadge } from '@/components/messages/UnreadMessagesBadge';
 
 const LINKS = [
   { href: '/tim-phong', label: 'Tìm phòng' },
@@ -9,6 +10,8 @@ const LINKS = [
   { href: '/toi/hop-dong', label: 'Hợp đồng' },
   { href: '/toi/hoa-don', label: 'Hóa đơn' },
   { href: '/toi/su-co', label: 'Sự cố' },
+  { href: '/toi/tin-nhan', label: 'Tin nhắn' },
+  { href: '/toi/da-luu', label: 'Đã lưu' },
 ];
 
 export function TenantNav() {
@@ -22,11 +25,12 @@ export function TenantNav() {
             key={link.href}
             href={link.href}
             aria-current={active ? 'page' : undefined}
-            className={`shrink-0 rounded-full px-3 py-2 ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 ${
               active ? 'bg-surface font-medium text-ink' : 'text-ink-soft hover:bg-surface hover:text-ink'
             }`}
           >
             {link.label}
+            {link.href === '/toi/tin-nhan' && <UnreadMessagesBadge />}
           </Link>
         );
       })}

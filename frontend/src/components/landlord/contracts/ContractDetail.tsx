@@ -13,6 +13,7 @@ import { addDays, contractEndDate, daysBetween, formatDateVi, todayVN } from '@/
 import { formatVnd } from '@/lib/format';
 import { PageHeader } from '../LandlordShell';
 import { ContractStatusBadge } from '../StatusBadge';
+import { TenantIdentityPanel } from './TenantIdentityPanel';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -274,6 +275,8 @@ export function ContractDetail({ contractId }: { contractId: number }) {
             </p>
           )}
         </section>
+
+        <TenantIdentityPanel contractId={contract.id} />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-line p-5">

@@ -3,7 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useMemo } from 'react';
-import { AttributionControl, MapContainer, Marker, TileLayer, Tooltip, useMap, ZoomControl } from 'react-leaflet';
+import { AttributionControl, MapContainer, Marker, TileLayer, useMap, ZoomControl } from 'react-leaflet';
 import type { RoomWithDistance } from '@/lib/filter-rooms';
 import { formatVnd, formatVndShort } from '@/lib/format';
 import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from '@/lib/map-tiles';
@@ -61,8 +61,6 @@ function priceIcon(group: HouseGroup, state: PinState): L.DivIcon {
   });
 }
 
-const referenceIcon = L.divIcon({ className: 'price-pin-icon', html: '<div class="reference-pin"></div>', iconSize: [0, 0] });
-
 /** Re-fits the viewport whenever the set of visible houses changes. */
 function FitToGroups({ groups, reference }: { groups: HouseGroup[]; reference: GeoPoint }) {
   const map = useMap();
@@ -74,7 +72,6 @@ function FitToGroups({ groups, reference }: { groups: HouseGroup[]; reference: G
       return;
     }
     const bounds = L.latLngBounds(groups.map((group) => [group.lat, group.lng] as [number, number]));
-    bounds.extend([reference.lat, reference.lng]);
     map.fitBounds(bounds, { padding: [56, 56], maxZoom: 16 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only refit when the visible houses change
   }, [key, map]);
@@ -104,12 +101,6 @@ export default function RoomMap({ rooms, reference, hoveredRoomId, selectedHouse
       <ZoomControl position="topright" />
       <AttributionControl position="bottomleft" prefix={false} />
       <FitToGroups groups={groups} reference={reference} />
-
-      <Marker position={[reference.lat, reference.lng]} icon={referenceIcon} keyboard={false} interactive={false}>
-        <Tooltip permanent direction="bottom" offset={[0, 10]}>
-          {reference.label}
-        </Tooltip>
-      </Marker>
 
       {groups.map((group) => {
         const state: PinState =

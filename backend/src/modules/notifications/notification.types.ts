@@ -18,11 +18,22 @@ export interface BillingCompletedPayload {
   failedInvoiceIds: number[];
 }
 
+/** Direct message between a tenant and a landlord (modules/messages). */
+export interface DirectMessagePayload {
+  id: number;
+  conversationId: number;
+  senderId: number;
+  body: string;
+  createdAt: string;
+}
+
 /** Events pushed from server to browser. Shared contract with the Next.js client. */
 export interface ServerToClientEvents {
   'notification:new': (payload: NotificationPayload) => void;
   'notification:unread-count': (payload: { count: number }) => void;
   'billing:completed': (payload: BillingCompletedPayload) => void;
+  'message:new': (payload: DirectMessagePayload) => void;
+  'message:unread-count': (payload: { count: number }) => void;
 }
 
 /** The client only listens; reads are done via REST. */

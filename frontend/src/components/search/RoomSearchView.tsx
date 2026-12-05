@@ -60,7 +60,7 @@ export function RoomSearchView({ mockRooms, reference }: RoomSearchViewProps) {
     const controller = new AbortController();
     setLoadError(null);
     searchRooms(
-      { keyword, minPrice, maxPrice, minArea, amenities, sort, lat: reference.lat, lng: reference.lng, limit: 100 },
+      { keyword, minPrice, maxPrice, minArea, amenities, sort, limit: 100 },
       controller.signal,
     )
       .then((response) => setRemoteRooms(response.items))
@@ -70,7 +70,7 @@ export function RoomSearchView({ mockRooms, reference }: RoomSearchViewProps) {
         }
       });
     return () => controller.abort();
-  }, [keyword, minPrice, maxPrice, minArea, amenities, sort, reference, reloadKey]);
+  }, [keyword, minPrice, maxPrice, minArea, amenities, sort, reloadKey]);
 
   const rooms = useMemo(() => (USE_MOCK_ROOMS ? mockRooms : (remoteRooms ?? [])), [mockRooms, remoteRooms]);
   const isLoading = !USE_MOCK_ROOMS && remoteRooms === null && loadError === null;
@@ -162,7 +162,6 @@ export function RoomSearchView({ mockRooms, reference }: RoomSearchViewProps) {
                   <RoomCard
                     key={room.id}
                     room={room}
-                    referenceLabel={reference.label}
                     isSelected={room.houseId === selectedHouseId}
                     onHoverChange={setHoveredRoomId}
                     registerRef={registerCard(room.id)}

@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal';
 import { tenantAppointmentsApi, weekdayVi, type Appointment } from '@/lib/api/appointments';
 import { ApiError } from '@/lib/api/client';
 import { formatDateVi } from '@/lib/date-vn';
+import { IdentityReminder } from '@/components/identity/IdentityReminder';
 
 function isCancellable(appointment: Appointment): boolean {
   const active = appointment.status === 'PENDING' || appointment.status === 'CONFIRMED' || appointment.status === 'RESCHEDULED';
@@ -156,6 +157,7 @@ export function TenantAppointments() {
         </p>
       )}
 
+      <IdentityReminder className="mt-6" />
       {error !== null && <p className="mt-6 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
       {items === null && error === null && <div className="mt-6 h-40 animate-pulse rounded-[var(--radius-card)] bg-surface" />}
 

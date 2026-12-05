@@ -22,7 +22,6 @@ const PRICE_PRESETS: Array<{ label: string; min: number | null; max: number | nu
 const AREA_PRESETS: Array<number | null> = [null, 15, 20, 25, 30];
 
 const SORT_OPTIONS: Array<{ value: SortOption; label: string }> = [
-  { value: 'nearest', label: 'Gần trường nhất' },
   { value: 'price-asc', label: 'Giá thấp đến cao' },
   { value: 'price-desc', label: 'Giá cao đến thấp' },
   { value: 'newest', label: 'Mới đăng' },
